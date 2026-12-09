@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sheep Launcher | Apps starten vanaf SD op de Cardputer</title>
+  <meta name="description" content="Sheep Launcher: installeer en start .bin-bestanden vanaf een SD-kaart op je M5Stack Cardputer, met OTA-updates.">
+  <meta name="theme-color" content="#0b130e">
+  <meta name="color-scheme" content="dark light">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sheep Launcher">
+  <meta property="og:description" content="Sheep Launcher: installeer en start .bin-bestanden vanaf een SD-kaart op je M5Stack Cardputer, met OTA-updates.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%2338a957%22/%3E%3Cg fill=%22%23f3faf4%22%3E%3Crect x=%2213%22 y=%2213%22 width=%2217%22 height=%2217%22 rx=%224.5%22/%3E%3Crect x=%2234%22 y=%2213%22 width=%2217%22 height=%2217%22 rx=%224.5%22/%3E%3Crect x=%2213%22 y=%2234%22 width=%2217%22 height=%2217%22 rx=%224.5%22/%3E%3C/g%3E%3Crect x=%2234%22 y=%2234%22 width=%2217%22 height=%2217%22 rx=%224.5%22 fill=%22%2305200f%22/%3E%3Cpolygon points=%2240%2C38.5 40%2C46.5 47%2C42.5%22 fill=%22%23f3faf4%22/%3E%3C/svg%3E">
+  <script>
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      if (localStorage.getItem('lang') === 'en') document.documentElement.lang = 'en';
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --bg: #0b130e;
+      --surface: #121c15;
+      --surface-2: #19271e;
+      --border: #25392b;
+      --text: #e8f3ec;
+      --muted: #9db5a5;
+      --accent: #38a957;
+      --accent-strong: #4bbd6a;
+      --accent-text: #38a957;
+      --on-accent: #05200f;
+      --glow: rgba(56, 169, 87, 0.16);
+      --shadow: 0 1px 0 rgba(255,255,255,.03) inset;
+      --radius: 18px;
+      --radius-sm: 10px;
+      --font-display: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Nunito", "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color-scheme: dark;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f2f8f4;
+      --surface: #ffffff;
+      --surface-2: #e4f1e8;
+      --border: #c9e0d0;
+      --text: #11241a;
+      --muted: #496354;
+      --accent: #38a957;
+      --accent-strong: #2e9149;
+      --accent-text: #1d7a38;
+      --on-accent: #05200f;
+      --glow: rgba(56, 169, 87, 0.16);
+      --shadow: 0 1px 2px rgba(17,36,26,.06);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: light) {
+      :root[data-theme="auto"] {
+        --bg: #f2f8f4;
+        --surface: #ffffff;
+        --surface-2: #e4f1e8;
+        --border: #c9e0d0;
+        --text: #11241a;
+        --muted: #496354;
+        --accent: #38a957;
+        --accent-strong: #2e9149;
+        --accent-text: #1d7a38;
+        --on-accent: #05200f;
+        --glow: rgba(56, 169, 87, 0.16);
+        --shadow: 0 1px 2px rgba(17,36,26,.06);
+        color-scheme: light;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(60rem 30rem at 10% -10%, var(--glow), transparent 60%),
+        radial-gradient(40rem 25rem at 100% 100%, var(--glow), transparent 60%);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.55;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding:
+        max(20px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(32px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    }
+
+    .container { width: 100%; max-width: 1180px; margin: 0 auto; }
+
+    a { color: inherit; }
+    a, button, summary, input { touch-action: manipulation; }
+    :focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
+
+    .skip-link {
+      position: absolute; left: 16px; top: -60px;
+      background: var(--accent); color: var(--on-accent);
+      padding: 10px 16px; border-radius: 999px; font-weight: 700; text-decoration: none; z-index: 20;
+    }
+    .skip-link:focus { top: 12px; }
+
+
+    [hidden] { display: none !important; }
+    * { -webkit-tap-highlight-color: transparent; }
+    html { scroll-padding-top: 20px; }
+    body { padding: 0 max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    .container { max-width: 1080px; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(18px, env(safe-area-inset-top)) 0 18px; }
+    .wordmark { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; text-decoration: none; letter-spacing: -0.01em; }
+    .logo { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; }
+    .nav { display: none; gap: 4px; }
+    .nav a { text-decoration: none; font-weight: 600; font-size: .92rem; padding: 8px 12px; border-radius: 999px; color: var(--muted); }
+    .nav a:hover { color: var(--text); background: var(--surface); }
+    @media (min-width: 820px) { .nav { display: flex; } }
+    .top-actions { display: flex; gap: 8px; }
+    .action-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: .88rem; font-weight: 600; min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .action-btn:active { background: var(--surface-2); }
+    @media (hover: hover) { .action-btn:hover { border-color: var(--accent-text); background: var(--surface-2); } }
+    @media (max-width: 560px) { .action-btn .label { display: none; } .action-btn.lang-btn { padding: 0 12px; } }
+    .skip-link { position: absolute; left: 16px; top: -60px; background: var(--accent); color: var(--on-accent); padding: 10px 16px; border-radius: 999px; font-weight: 700; text-decoration: none; z-index: 20; }
+    .skip-link:focus { top: 12px; }
+
+    /* Hero */
+    .hero { display: grid; gap: 36px; align-items: center; padding: clamp(24px, 6vw, 64px) 0 clamp(36px, 7vw, 72px); }
+    @media (min-width: 900px) { .hero { grid-template-columns: 1fr 1.1fr; } }
+    .badge { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--accent-text); color: var(--accent-text); font-size: .85rem; font-weight: 700; border-radius: 999px; padding: 4px 14px; margin-bottom: 18px; }
+    h1 { font-family: var(--font-display); font-size: clamp(2.8rem, 9vw, 5rem); line-height: 1; font-weight: 800; letter-spacing: -0.04em; margin-bottom: 16px; }
+    .lead { color: var(--muted); font-size: clamp(1.05rem, 2.6vw, 1.3rem); max-width: 34ch; margin-bottom: 26px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 22px; border-radius: 12px; font: inherit; font-size: 1rem; font-weight: 700; text-decoration: none; border: 1px solid transparent; }
+    .btn-primary { background: var(--accent); color: var(--on-accent); }
+    .btn-secondary { color: var(--text); border-color: var(--border); background: transparent; }
+    .btn:active { transform: scale(.98); }
+    @media (hover: hover) { .btn-primary:hover { background: var(--accent-strong); } .btn-secondary:hover { border-color: var(--accent-text); background: var(--surface); } }
+
+    /* Cardputer-scherm (liggend, SCREEN_ROTATION 0). Alles schaalt mee met de breedte van het scherm. */
+    .device { position: relative; background: #1a1d1b; border-radius: 26px; padding: 18px 18px 22px; box-shadow: 0 24px 50px -24px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06) inset; max-width: 520px; width: 100%; justify-self: center; }
+    .screen { position: relative; container-type: inline-size; aspect-ratio: 240 / 135; background: #0b130e; border-radius: 10px; overflow: hidden; }
+    .screen-in { position: absolute; inset: 0; display: flex; flex-direction: column; color: #e8f3ec; font: 600 4.17cqw/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .screen .bar { height: 9.2cqw; display: flex; align-items: center; padding: 0 2.5cqw; background: #38a957; color: #05200f; font-size: 6.2cqw; font-weight: 800; flex-shrink: 0; }
+    .screen .list { position: relative; flex: 1; }
+    .screen ul { list-style: none; position: relative; z-index: 1; }
+    .screen li { height: 6.7cqw; display: flex; align-items: center; padding: 0 3.3cqw; color: #e8f3ec; white-space: nowrap; }
+    .screen li.on { color: #05200f; }
+    .screen .hl { position: absolute; left: 1cqw; right: 1cqw; top: 0; height: 6.7cqw; border-radius: 1.6cqw; background: #38a957; }
+    .screen .foot { height: 5.8cqw; display: flex; align-items: center; padding: 0 1.7cqw; color: #9db5a5; font-size: 3.5cqw; flex-shrink: 0; }
+    .boot { position: absolute; inset: 0; z-index: 3; background: #0b130e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; }
+    .boot.done { opacity: 0; pointer-events: none; }
+    .boot svg { width: 30cqw; height: 30cqw; overflow: visible; }
+    .boot b { font-size: 6.2cqw; color: #e8f3ec; }
+    .boot small { color: #9db5a5; font-size: 3.8cqw; }
+    .replay { position: absolute; right: 10px; bottom: 6px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #3a413d; background: #232825; color: #9db5a5; font-size: 1rem; cursor: pointer; display: grid; place-items: center; }
+    .replay:focus-visible { outline: 3px solid var(--accent); }
+    .keys { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; margin: 16px 44px 0 0; }
+    .keys i { aspect-ratio: 1.2; background: #2a2f2c; border-radius: 4px; }
+
+    section.block { padding: clamp(32px, 6vw, 64px) 0; border-top: 1px solid var(--border); }
+    h2 { font-family: var(--font-display); font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 14px; }
+    .block > p.intro { color: var(--muted); max-width: 62ch; margin-bottom: 26px; }
+    h3 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 750; letter-spacing: -0.01em; margin-bottom: 6px; }
+
+    .feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 22px; }
+    .feat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .feat-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.4rem; background: var(--bg); border: 1px solid var(--border); margin-bottom: 12px; }
+    .feat p { color: var(--muted); font-size: .95rem; }
+
+    .steps { list-style: none; display: grid; gap: 14px; margin-top: 22px; counter-reset: s; }
+    @media (min-width: 820px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+    .step { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .step-n { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; display: grid; place-items: center; font-family: var(--font-display); }
+    .step p { color: var(--muted); font-size: .95rem; }
+
+    .membar { display: flex; height: 54px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0 16px; background: var(--bg); gap: 2px; }
+    .seg { min-width: 6px; }
+    .seg-sys { background: var(--muted); opacity: .6; }
+    .seg-l0 { background: var(--accent); }
+    .seg-l1 { background: var(--accent); opacity: .55; }
+    .seg-app { background: var(--text); opacity: .85; }
+    .seg-app2 { background: var(--text); opacity: .55; }
+    .seg-spare { background: var(--border); }
+    .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: .92rem; }
+    .legend li { display: flex; align-items: center; gap: 8px; }
+    .legend b { color: var(--muted); font-weight: 600; }
+    .sw { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+
+    .two { display: grid; gap: 14px; margin-top: 18px; }
+    @media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .panel p { color: var(--muted); font-size: .95rem; }
+    .keytable { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    .keytable td { padding: 10px 6px; border-bottom: 1px solid var(--border); }
+    .keytable td:first-child { width: 9em; }
+    kbd { font: 700 .9rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface); border: 1px solid var(--border); border-bottom-width: 3px; border-radius: 7px; padding: 2px 9px; }
+    pre { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; overflow-x: auto; font: .88rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-top: 14px; }
+    pre .c { color: var(--muted); }
+    .know { list-style: none; display: grid; gap: 10px; }
+    .know li { position: relative; padding-left: 22px; color: var(--muted); }
+    .know li::before { content: ""; position: absolute; left: 0; top: .6em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .cta-block { text-align: left; }
+    footer { border-top: 1px solid var(--border); padding-top: 22px; color: var(--muted); font-size: .92rem; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: space-between; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    footer a { color: var(--accent-text); font-weight: 600; text-underline-offset: 3px; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+      .top-bar { animation: rise .5s backwards; }
+      .badge { animation: rise .55s .05s cubic-bezier(.2,.7,.2,1) backwards; }
+      h1 { animation: rise .6s .1s cubic-bezier(.2,.7,.2,1) backwards; }
+      .lead { animation: rise .6s .18s cubic-bezier(.2,.7,.2,1) backwards; }
+      .cta { animation: rise .6s .26s cubic-bezier(.2,.7,.2,1) backwards; }
+      @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+      @keyframes bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } }
+      @keyframes shadow { 0%, 100% { transform: scaleX(1); opacity: .5; } 40% { transform: scaleX(.7); opacity: .25; } }
+      @keyframes textin { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes popn { from { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.12); } to { transform: scale(1); opacity: 1; } }
+      .device { animation: rise .8s .2s cubic-bezier(.2,.7,.2,1) backwards, float 7s 1.2s ease-in-out infinite; }
+      .boot { transition: opacity .45s; }
+      .boot svg .sheep { animation: bounce .55s 3 ease-out; transform-box: fill-box; }
+      .boot svg .shadow { animation: shadow .55s 3 ease-out; transform-origin: 32px 58px; }
+      .boot b, .boot small { animation: textin .5s .6s backwards; }
+      .screen .hl { transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+      .membar.wait .seg { transform: scaleX(0); }
+      .membar .seg { transform-origin: left; transition: transform .8s calc(var(--i, 0) * 90ms) cubic-bezier(.2,.7,.2,1); }
+      .step.in .step-n { animation: popn .5s calc(var(--d, 0ms) + 150ms) backwards; }
+      .replay { transition: transform .3s, background-color .15s; }
+      .replay:hover { transform: rotate(-90deg); }
+      .pre { opacity: 0; transform: translateY(14px); }
+      .in { animation: rise .55s var(--d, 0ms) cubic-bezier(.2,.7,.2,1) backwards; }
+      .btn, .action-btn { transition: background-color .15s, border-color .15s, transform .12s; }
+      @media (hover: hover) { .feat { transition: transform .25s cubic-bezier(.2,.7,.2,1), border-color .2s; } .feat:hover { transform: translateY(-3px); border-color: var(--accent-text); } }
+      .screen li { transition: background-color .25s, color .25s; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="logo" viewBox="0 0 64 64">
+<rect width="64" height="64" rx="16" fill="#38a957"/>
+<g fill="#f3faf4"><rect x="13" y="13" width="17" height="17" rx="4.5"/><rect x="34" y="13" width="17" height="17" rx="4.5"/><rect x="13" y="34" width="17" height="17" rx="4.5"/></g>
+<rect x="34" y="34" width="17" height="17" rx="4.5" fill="#05200f"/>
+<polygon points="40,38.5 40,46.5 47,42.5" fill="#f3faf4"/>
+</symbol></svg>
+  <a class="skip-link" href="#main" data-i18n="skip">Ga naar de inhoud</a>
+  <div class="container">
+
+    <header class="top-bar">
+      <a class="wordmark" href="#top" aria-label="Sheep Launcher"><svg class="logo" aria-hidden="true" focusable="false"><use href="#logo"/></svg><span>Sheep Launcher</span></a>
+      <nav class="nav" aria-label="Menu">
+        <a href="#features" data-i18n="navFeatures">Functies</a>
+        <a href="#how" data-i18n="navHow">Hoe werkt het</a>
+        <a href="#memory" data-i18n="navMemory">Geheugen</a>
+        <a href="#updates" data-i18n="navOta">Updates</a>
+      </nav>
+      <div class="top-actions">
+        <button class="action-btn lang-btn" id="langBtn" type="button" lang="en" aria-label="Switch to English"><span aria-hidden="true" id="langLabel">EN</span></button>
+        <button class="action-btn" id="themeBtn" type="button" aria-label="Thema: auto"><span aria-hidden="true" id="themeIcon">🌗</span><span class="label" id="themeLabel">Auto</span></button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div>
+          <span class="badge" data-i18n="badge">Eerste versie · nog niet getest op hardware</span>
+          <h1>Sheep Launcher</h1>
+          <p class="lead" data-i18n="tag">Zet apps op een SD-kaart, kies er één en start hem. Voor de M5Stack Cardputer.</p>
+          <div class="cta">
+            <a class="btn btn-primary" href="https://github.com/rubenlovessheep-crypto/SheepLauncher" data-i18n="btnGit">Download op GitHub</a>
+            <a class="btn btn-secondary" href="#how" data-i18n="btnHow">Bekijk hoe het werkt</a>
+          </div>
+        </div>
+        <div class="device" aria-hidden="false">
+          <div class="screen" id="screen" role="img" aria-label="Voorbeeld van het launcher-menu op het scherm van de Cardputer"><div class="screen-in">
+            <div class="boot" id="boot" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><ellipse class="shadow" cx="32" cy="58" rx="22" ry="2.6" fill="#2a8243"/><g class="sheep">
+                <rect x="21" y="40" width="5" height="13" rx="2.5" fill="#38a957"/><rect x="35" y="40" width="5" height="13" rx="2.5" fill="#38a957"/>
+                <g fill="#f3faf4"><circle cx="19" cy="31" r="8"/><circle cx="26" cy="23" r="9.5"/><circle cx="36" cy="24" r="9"/><circle cx="42" cy="32" r="8"/><circle cx="31" cy="34" r="11"/><circle cx="21" cy="38" r="7"/></g>
+                <ellipse cx="49" cy="32" rx="7" ry="8.5" fill="#38a957"/><ellipse cx="44.5" cy="26" rx="3.2" ry="5" transform="rotate(-35 44.5 26)" fill="#38a957"/><circle cx="51" cy="30.5" r="1.5" fill="#f3faf4"/></g></svg>
+              <b>Sheep Launcher</b><small>v1.1.0</small>
+            </div>
+            <div class="bar">Sheep Launcher</div>
+            <div class="list">
+              <div class="hl" id="hl"></div>
+              <ul>
+                <li>Install app from SD</li>
+                <li>Start app 1: SheepOS</li>
+                <li>Start app 2: Pong</li>
+                <li>Update launcher (Wi-Fi)</li>
+                <li>Wi-Fi setup</li>
+              </ul>
+            </div>
+            <div class="foot">;/. move  Enter=select</div>
+          </div></div>
+          <button class="replay" id="replay" type="button" aria-label="Herhaal de opstartanimatie">↻</button>
+          <div class="keys" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </section>
+
+      <section class="block" id="features">
+        <h2 data-i18n="featTitle">Wat het doet</h2>
+        <div class="feats">
+        <article class="feat">
+          <div class="feat-icon" aria-hidden="true">💾</div>
+          <h3 data-i18n="f1t">Apps installeren vanaf SD</h3>
+          <p data-i18n="f1d">Zet je .bin- of .ino.bin-bestanden op de kaart en installeer ze met een paar toetsen.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon" aria-hidden="true">▶️</div>
+          <h3 data-i18n="f2t">Twee apps, jouw keuze</h3>
+          <p data-i18n="f2d">Installeer twee apps van elk 2 MB en kies bij het opstarten welke je start. Zonder opnieuw te installeren.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon" aria-hidden="true">📡</div>
+          <h3 data-i18n="f3t">OTA-updates</h3>
+          <p data-i18n="f3d">Werk de launcher draadloos bij via Wi‑Fi.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon" aria-hidden="true">🛟</div>
+          <h3 data-i18n="f4t">Veilig bijwerken</h3>
+          <p data-i18n="f4d">De nieuwe versie komt in het andere launcher-slot. Een mislukte download vervangt nooit de werkende launcher.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon" aria-hidden="true">✅</div>
+          <h3 data-i18n="f5t">Controle vooraf</h3>
+          <p data-i18n="f5d">Verkeerde of te grote bestanden en volledige images met bootloader worden geweigerd. Updates worden gecontroleerd met een SHA‑256.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon" aria-hidden="true">⌨️</div>
+          <h3 data-i18n="f6t">Wi‑Fi instellen op het apparaat</h3>
+          <p data-i18n="f6d">Typ je netwerknaam en wachtwoord met het toetsenbord van de Cardputer.</p>
+        </article>
+        </div>
+      </section>
+
+      <section class="block" id="how">
+        <h2 data-i18n="howTitle">In drie stappen</h2>
+        <ol class="steps">
+        <li class="step">
+          <span class="step-n" aria-hidden="true">1</span>
+          <div><h3 data-i18n="s1t">Zet de launcher op je Cardputer</h3><p data-i18n="s1d">Upload de sketch met de Arduino IDE. Het meegeleverde partitiebestand wordt automatisch gebruikt. Of gebruik Sheep Flasher, zonder Arduino IDE.</p></div>
+        </li>
+        <li class="step">
+          <span class="step-n" aria-hidden="true">2</span>
+          <div><h3 data-i18n="s2t">Zet je apps op de SD-kaart</h3><p data-i18n="s2d">Kopieer .bin-bestanden naar de map /apps op een FAT32-kaart.</p></div>
+        </li>
+        <li class="step">
+          <span class="step-n" aria-hidden="true">3</span>
+          <div><h3 data-i18n="s3t">Kies en start</h3><p data-i18n="s3d">Open "Install app from SD", kies een bestand en een slot, en start het.</p></div>
+        </li>
+        </ol>
+      </section>
+
+      <section class="block" id="memory">
+        <h2 data-i18n="memTitle">Zo is het geheugen verdeeld</h2>
+        <p class="intro" data-i18n="memText">De Cardputer heeft 8 MB flash. De launcher gebruikt een eigen partitietabel: twee plekken voor zichzelf en twee van 2 MB voor jouw apps.</p>
+        <div class="membar" role="img" aria-label="8 MB: 64 kB, 1.5 MB, 1.5 MB, 2 MB, 2 MB, 960 kB"><div class="seg seg-sys" style="flex:64;--i:0" title="64 kB"></div><div class="seg seg-l0" style="flex:1536;--i:1" title="1.5 MB"></div><div class="seg seg-l1" style="flex:1536;--i:2" title="1.5 MB"></div><div class="seg seg-app" style="flex:2048;--i:3" title="2 MB"></div><div class="seg seg-app2" style="flex:2048;--i:4" title="2 MB"></div><div class="seg seg-spare" style="flex:960;--i:5" title="960 kB"></div></div>
+        <ul class="legend"><li><span class="sw seg-sys" aria-hidden="true"></span><span data-i18n="mSys">Systeem</span> <b>64 kB</b></li><li><span class="sw seg-l0" aria-hidden="true"></span><span data-i18n="mL0">Launcher</span> <b>1.5 MB</b></li><li><span class="sw seg-l1" aria-hidden="true"></span><span data-i18n="mL1">Launcher (tweede slot)</span> <b>1.5 MB</b></li><li><span class="sw seg-app" aria-hidden="true"></span><span data-i18n="mApp1">App 1</span> <b>2 MB</b></li><li><span class="sw seg-app2" aria-hidden="true"></span><span data-i18n="mApp2">App 2</span> <b>2 MB</b></li><li><span class="sw seg-spare" aria-hidden="true"></span><span data-i18n="mSpare">Reserve</span> <b>960 kB</b></li></ul>
+      </section>
+
+      <section class="block" id="controls">
+        <h2 data-i18n="ctlTitle">Bediening</h2>
+        <table class="keytable">
+          <tr><td><kbd>;</kbd></td><td data-i18n="kUp">omhoog</td></tr>
+          <tr><td><kbd>.</kbd></td><td data-i18n="kDown">omlaag</td></tr>
+          <tr><td><kbd>Enter</kbd></td><td data-i18n="kEnter">selecteren</td></tr>
+          <tr><td><kbd>Del</kbd> / <kbd>Esc</kbd></td><td data-i18n="kBack">terug of annuleren</td></tr>
+        </table>
+      </section>
+
+      <section class="block" id="return">
+        <h2 data-i18n="retTitle">Terug naar de launcher</h2>
+        <div class="two">
+          <div class="panel"><h3 data-i18n="ret1t">Je eigen apps</h3><p data-i18n="ret1d">Voeg SheepReturn.h toe aan je sketch en roep sheepReturnToLauncher() aan met een toetscombinatie.</p></div>
+          <div class="panel"><h3 data-i18n="ret2t">Andere .bin-bestanden</h3><p data-i18n="ret2d">Gebruik "Herstel launcher" in Sheep Flasher. Dat wist de bootkeuze en de launcher start weer.</p></div>
+        </div>
+      </section>
+
+      <section class="block" id="updates">
+        <h2 data-i18n="otaTitle">OTA-updates</h2>
+        <p class="intro" data-i18n="otaText">Zet twee bestanden online: version.txt en SheepLauncher.bin. De launcher downloadt in het andere slot, controleert de SHA‑256 en schakelt dan pas over. Je geïnstalleerde app blijft ongemoeid.</p>
+        <pre><span class="c"># version.txt</span>
+1.0.1
+&lt;sha256 of SheepLauncher.bin&gt;</pre>
+      </section>
+
+      <section class="block" id="know">
+        <h2 data-i18n="knowTitle">Goed om te weten</h2>
+        <ul class="know">
+        <li data-i18n="n1">Alleen voor de Cardputer en Cardputer-Adv. De StickS3 wordt niet ondersteund.</li>
+        <li data-i18n="n2">Bestanden mogen maximaal 2 MB zijn (één slot) en moeten ESP32‑S3-apps zijn.</li>
+        <li data-i18n="n3">Volledige (merged) images worden geweigerd. Flash die met Sheep Flasher.</li>
+        <li data-i18n="n4">De apps draaien met de partitietabel van de launcher. Apps die een andere indeling nodig hebben, werken mogelijk niet.</li>
+        <li data-i18n="n5">De HTTPS-verbinding voor updates controleert het certificaat nog niet. De SHA‑256 beschermt tegen een kapotte download, niet tegen iemand die version.txt kan vervangen.</li>
+        <li data-i18n="n6">De eerste upload herschrijft de partitietabel. Al het andere op het apparaat verdwijnt.</li>
+        </ul>
+      </section>
+
+      <section class="block cta-block" id="try">
+        <h2 data-i18n="ctaTitle">Probeer het uit</h2>
+        <p class="intro" data-i18n="ctaText">Dit is een eerste versie. Werkt het op jouw Cardputer, of vond je een fout? Laat het weten op GitHub.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/rubenlovessheep-crypto/SheepLauncher" data-i18n="btnGit">Download op GitHub</a>
+          <a class="btn btn-secondary" href="./" data-i18n="btnFlasher">Installeer met Sheep Flasher</a>
+          <a class="btn btn-secondary" href="https://github.com/rubenlovessheep-crypto/SheepLauncher/issues" data-i18n="btnIssue">Meld een probleem</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <nav aria-label="Links">
+        <a href="./" data-i18n="fFlasher">Sheep Flasher</a>
+        <a href="https://rubenlovessheep-crypto.github.io/Sheepos/" data-i18n="fOS">SheepOS</a>
+        <a href="https://rubenlovessheep-crypto.github.io/" data-i18n="fHome">Ruben Sheep</a>
+        <a href="https://github.com/rubenlovessheep-crypto" data-i18n="fGit">GitHub</a>
+      </nav>
+      <span data-i18n="made">Gemaakt door Ruben Sheep 🐑</span>
+    </footer>
+  </div>
+  <script>
+(function () {
+  var I18N = {"navFeatures": {"nl": "Functies", "en": "Features"}, "navHow": {"nl": "Hoe werkt het", "en": "How it works"}, "navMemory": {"nl": "Geheugen", "en": "Memory"}, "navOta": {"nl": "Updates", "en": "Updates"}, "badge": {"nl": "Eerste versie · nog niet getest op hardware", "en": "First version · not tested on hardware yet"}, "tag": {"nl": "Zet apps op een SD-kaart, kies er één en start hem. Voor de M5Stack Cardputer.", "en": "Put apps on an SD card, pick one and run it. For the M5Stack Cardputer."}, "btnGit": {"nl": "Download op GitHub", "en": "Download on GitHub"}, "btnHow": {"nl": "Bekijk hoe het werkt", "en": "See how it works"}, "featTitle": {"nl": "Wat het doet", "en": "What it does"}, "f1t": {"nl": "Apps installeren vanaf SD", "en": "Install apps from SD"}, "f1d": {"nl": "Zet je .bin- of .ino.bin-bestanden op de kaart en installeer ze met een paar toetsen.", "en": "Put your .bin or .ino.bin files on the card and install them with a few keypresses."}, "f2t": {"nl": "Twee apps, jouw keuze", "en": "Two apps, your choice"}, "f2d": {"nl": "Installeer twee apps van elk 2 MB en kies bij het opstarten welke je start. Zonder opnieuw te installeren.", "en": "Install two apps of 2 MB each and pick which one to start. No reinstalling."}, "f3t": {"nl": "OTA-updates", "en": "OTA updates"}, "f3d": {"nl": "Werk de launcher draadloos bij via Wi‑Fi.", "en": "Update the launcher wirelessly over Wi‑Fi."}, "f4t": {"nl": "Veilig bijwerken", "en": "Safe updating"}, "f4d": {"nl": "De nieuwe versie komt in het andere launcher-slot. Een mislukte download vervangt nooit de werkende launcher.", "en": "The new version goes into the other launcher slot. A failed download never replaces the working launcher."}, "f5t": {"nl": "Controle vooraf", "en": "Checks first"}, "f5d": {"nl": "Verkeerde of te grote bestanden en volledige images met bootloader worden geweigerd. Updates worden gecontroleerd met een SHA‑256.", "en": "Wrong or oversized files and full images with a bootloader are refused. Updates are verified with a SHA‑256."}, "f6t": {"nl": "Wi‑Fi instellen op het apparaat", "en": "Set up Wi‑Fi on the device"}, "f6d": {"nl": "Typ je netwerknaam en wachtwoord met het toetsenbord van de Cardputer.", "en": "Type your network name and password on the Cardputer keyboard."}, "howTitle": {"nl": "In drie stappen", "en": "In three steps"}, "s1t": {"nl": "Zet de launcher op je Cardputer", "en": "Put the launcher on your Cardputer"}, "s1d": {"nl": "Upload de sketch met de Arduino IDE. Het meegeleverde partitiebestand wordt automatisch gebruikt. Of gebruik Sheep Flasher, zonder Arduino IDE. Of gebruik Sheep Flasher, zonder Arduino IDE.", "en": "Upload the sketch with the Arduino IDE. The included partition file is picked up automatically. Or use Sheep Flasher, no Arduino IDE needed."}, "s2t": {"nl": "Zet je apps op de SD-kaart", "en": "Put your apps on the SD card"}, "s2d": {"nl": "Kopieer .bin-bestanden naar de map /apps op een FAT32-kaart.", "en": "Copy .bin files to the /apps folder on a FAT32 card."}, "s3t": {"nl": "Kies en start", "en": "Pick and run"}, "s3d": {"nl": "Open \"Install app from SD\", kies een bestand en een slot, en start het.", "en": "Open \"Install app from SD\", pick a file and a slot, and run it."}, "memTitle": {"nl": "Zo is het geheugen verdeeld", "en": "How the memory is divided"}, "memText": {"nl": "De Cardputer heeft 8 MB flash. De launcher gebruikt een eigen partitietabel: twee plekken voor zichzelf en twee van 2 MB voor jouw apps.", "en": "The Cardputer has 8 MB of flash. The launcher uses its own partition table: two slots for itself and two of 2 MB for your apps."}, "mSys": {"nl": "Systeem", "en": "System"}, "mL0": {"nl": "Launcher", "en": "Launcher"}, "mL1": {"nl": "Launcher (tweede slot)", "en": "Launcher (second slot)"}, "mApp1": {"nl": "App 1", "en": "App 1"}, "mApp2": {"nl": "App 2", "en": "App 2"}, "mSpare": {"nl": "Reserve", "en": "Spare"}, "ctlTitle": {"nl": "Bediening", "en": "Controls"}, "kUp": {"nl": "omhoog", "en": "up"}, "kDown": {"nl": "omlaag", "en": "down"}, "kEnter": {"nl": "selecteren", "en": "select"}, "kBack": {"nl": "terug of annuleren", "en": "back or cancel"}, "retTitle": {"nl": "Terug naar de launcher", "en": "Back to the launcher"}, "ret1t": {"nl": "Je eigen apps", "en": "Your own apps"}, "ret1d": {"nl": "Voeg SheepReturn.h toe aan je sketch en roep sheepReturnToLauncher() aan met een toetscombinatie.", "en": "Add SheepReturn.h to your sketch and call sheepReturnToLauncher() from a key combo."}, "ret2t": {"nl": "Andere .bin-bestanden", "en": "Other .bin files"}, "ret2d": {"nl": "Gebruik \"Herstel launcher\" in Sheep Flasher. Dat wist de bootkeuze en de launcher start weer.", "en": "Use \"Restore launcher\" in Sheep Flasher. It clears the boot choice and the launcher starts again."}, "otaTitle": {"nl": "OTA-updates", "en": "OTA updates"}, "otaText": {"nl": "Zet twee bestanden online: version.txt en SheepLauncher.bin. De launcher downloadt in het andere slot, controleert de SHA‑256 en schakelt dan pas over. Je geïnstalleerde app blijft ongemoeid.", "en": "Put two files online: version.txt and SheepLauncher.bin. The launcher downloads into the other slot, checks the SHA‑256 and only then switches over. Your installed app is left alone."}, "otaCode": {"nl": "version.txt", "en": "version.txt"}, "knowTitle": {"nl": "Goed om te weten", "en": "Good to know"}, "n1": {"nl": "Alleen voor de Cardputer en Cardputer-Adv. De StickS3 wordt niet ondersteund.", "en": "Only for the Cardputer and Cardputer-Adv. The StickS3 is not supported."}, "n2": {"nl": "Bestanden mogen maximaal 2 MB zijn (één slot) en moeten ESP32‑S3-apps zijn.", "en": "Files can be at most 2 MB (one slot) and must be ESP32‑S3 apps."}, "n3": {"nl": "Volledige (merged) images worden geweigerd. Flash die met Sheep Flasher.", "en": "Full (merged) images are refused. Flash those with Sheep Flasher."}, "n4": {"nl": "De apps draaien met de partitietabel van de launcher. Apps die een andere indeling nodig hebben, werken mogelijk niet.", "en": "Apps run with the launcher's partition table. Apps that need a different layout may not work."}, "n5": {"nl": "De HTTPS-verbinding voor updates controleert het certificaat nog niet. De SHA‑256 beschermt tegen een kapotte download, niet tegen iemand die version.txt kan vervangen.", "en": "The HTTPS connection for updates does not check the certificate yet. The SHA‑256 protects against a broken download, not against someone who can replace version.txt."}, "n6": {"nl": "De eerste upload herschrijft de partitietabel. Al het andere op het apparaat verdwijnt.", "en": "The first upload rewrites the partition table. Everything else on the device is removed."}, "ctaTitle": {"nl": "Probeer het uit", "en": "Give it a try"}, "ctaText": {"nl": "Dit is een eerste versie. Werkt het op jouw Cardputer, of vond je een fout? Laat het weten op GitHub.", "en": "This is a first version. Does it work on your Cardputer, or did you find a bug? Let me know on GitHub."}, "btnIssue": {"nl": "Meld een probleem", "en": "Report an issue"}, "fFlasher": {"nl": "Sheep Flasher", "en": "Sheep Flasher"}, "fOS": {"nl": "SheepOS", "en": "SheepOS"}, "fHome": {"nl": "Ruben Sheep", "en": "Ruben Sheep"}, "fGit": {"nl": "GitHub", "en": "GitHub"}, "made": {"nl": "Gemaakt door Ruben Sheep 🐑", "en": "Made by Ruben Sheep 🐑"}, "metaDesc": {"nl": "Sheep Launcher: installeer en start .bin-bestanden vanaf een SD-kaart op je M5Stack Cardputer, met OTA-updates.", "en": "Sheep Launcher: install and run .bin files from an SD card on your M5Stack Cardputer, with OTA updates."}, "thAuto": {"nl": "Auto", "en": "Auto"}, "thLight": {"nl": "Licht", "en": "Light"}, "thDark": {"nl": "Donker", "en": "Dark"}, "thAria": {"nl": "Thema: {mode}. Klik om te wisselen.", "en": "Theme: {mode}. Click to change."}, "langLabel": {"nl": "EN", "en": "NL"}, "langAria": {"nl": "Switch to English", "en": "Wissel naar Nederlands"}, "replay": {"nl": "Herhaal de opstartanimatie", "en": "Replay the boot animation"}, "screenAria": {"nl": "Voorbeeld van het launcher-menu op het scherm van de Cardputer", "en": "Example of the launcher menu on the Cardputer screen"}, "skip": {"nl": "Ga naar de inhoud", "en": "Skip to content"}, "btnFlasher": {"nl": "Installeer met Sheep Flasher", "en": "Install with Sheep Flasher"}, "stepFlasher": {"nl": "Of installeer hem zonder Arduino IDE met Sheep Flasher.", "en": "Or install it without the Arduino IDE using Sheep Flasher."}};
+  var root = document.documentElement;
+  var lang = root.lang === 'en' ? 'en' : 'nl';
+  function t(key, vars) { var s = I18N[key] ? I18N[key][lang] : key; if (vars) for (var v in vars) s = s.replace('{' + v + '}', vars[v]); return s; }
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* Thema: auto, licht, donker */
+  var meta = document.querySelector('meta[name="theme-color"]');
+  var mq = window.matchMedia('(prefers-color-scheme: light)');
+  var MODES = ['auto', 'light', 'dark'], ICONS = { auto: '🌗', light: '☀️', dark: '🌙' }, LABELS = { auto: 'thAuto', light: 'thLight', dark: 'thDark' };
+  function mode() { var m = root.dataset.theme; return MODES.indexOf(m) === -1 ? 'auto' : m; }
+  function isLight() { var m = mode(); return m === 'light' || (m === 'auto' && mq.matches); }
+  function syncTheme() {
+    var m = mode();
+    meta.setAttribute('content', isLight() ? '#f2f8f4' : '#0b130e');
+    $('themeIcon').textContent = ICONS[m]; $('themeLabel').textContent = t(LABELS[m]);
+    $('themeBtn').setAttribute('aria-label', t('thAria', { mode: t(LABELS[m]).toLocaleLowerCase(lang) }));
+  }
+  $('themeBtn').addEventListener('click', function () {
+    var next = MODES[(MODES.indexOf(mode()) + 1) % MODES.length];
+    root.dataset.theme = next;
+    try { if (next === 'auto') localStorage.removeItem('theme'); else localStorage.setItem('theme', next); } catch (e) {}
+    syncTheme();
+  });
+  if (mq.addEventListener) mq.addEventListener('change', syncTheme);
+
+  /* Taal */
+  function translate() {
+    root.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
+    document.querySelector('meta[name="description"]').setAttribute('content', t('metaDesc'));
+    $('screen').setAttribute('aria-label', t('screenAria'));
+    $('replay').setAttribute('aria-label', t('replay'));
+    $('langLabel').textContent = t('langLabel'); $('langBtn').setAttribute('aria-label', t('langAria')); $('langBtn').setAttribute('lang', lang === 'nl' ? 'en' : 'nl');
+    syncTheme();
+  }
+  $('langBtn').addEventListener('click', function () {
+    lang = lang === 'nl' ? 'en' : 'nl';
+    try { localStorage.setItem('lang', lang); } catch (e) {}
+    translate();
+  });
+
+  /* Het menu op het nagebootste scherm: opstartanimatie en een highlight die meeglijdt */
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var items = Array.prototype.slice.call(document.querySelectorAll('#screen li'));
+  var hl = $('hl'), boot = $('boot'), cur = 0, timer = null, bootTimer = null;
+  function place(i) {
+    var li = items[i];
+    hl.style.height = li.offsetHeight + 'px';
+    hl.style.transform = 'translateY(' + li.offsetTop + 'px)';
+  }
+  function select(i) { cur = i; items.forEach(function (li, n) { li.classList.toggle('on', n === i); }); place(i); }
+  function startCycle() {
+    clearInterval(timer);
+    if (reduce) return;
+    timer = setInterval(function () { if (!document.hidden && boot.classList.contains('done')) select((cur + 1) % items.length); }, 1800);
+  }
+  function playBoot() {
+    clearTimeout(bootTimer);
+    select(0);
+    if (reduce) { boot.classList.add('done'); startCycle(); return; }
+    boot.classList.remove('done');
+    var svgEl = boot.querySelector('svg'); var clone = svgEl.cloneNode(true); svgEl.parentNode.replaceChild(clone, svgEl);  /* herstart de animatie */
+    bootTimer = setTimeout(function () { boot.classList.add('done'); }, 2000);
+    startCycle();
+  }
+  $('replay').addEventListener('click', playBoot);
+  window.addEventListener('resize', function () { place(cur); });
+  playBoot();
+
+  /* Blokken verschijnen zacht bij het scrollen */
+  if (!reduce && 'IntersectionObserver' in window) {
+    var targets = Array.prototype.slice.call(document.querySelectorAll('.feat, .step, .panel, section.block > h2'));
+    var io = new IntersectionObserver(function (entries) {
+      var n = 0;
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        var el = en.target;
+        el.style.setProperty('--d', Math.min(n++, 5) * 70 + 'ms');
+        el.classList.remove('pre'); el.classList.add('in');
+        el.addEventListener('animationend', function () { el.classList.remove('in'); el.style.removeProperty('--d'); }, { once: true });
+      });
+    }, { threshold: 0.12 });
+    var bar = document.querySelector('.membar');
+    if (bar) {
+      bar.classList.add('wait');
+      new IntersectionObserver(function (entries, o) { entries.forEach(function (en) { if (en.isIntersecting) { bar.classList.remove('wait'); o.disconnect(); } }); }, { threshold: 0.4 }).observe(bar);
+    }
+    targets.forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) el.classList.add('pre'); io.observe(el); });
+  }
+
+  translate();
+})();
+</script>
+</body>
+</html>
